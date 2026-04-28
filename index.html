@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KM ACADEMY | Student Platform</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root[data-theme="dark"] {
+            --bg-body: #0a0a0c; --bg-side: #111114; --bg-card: #16161a;
+            --text-main: #e1e1e6; --text-dim: #a0a0b8; --accent: #fbbf24;
+            --border: rgba(255, 255, 255, 0.08); --shadow: rgba(0, 0, 0, 0.5);
+        }
+        :root[data-theme="light"] {
+            --bg-body: #f4f7f6; --bg-side: #ffffff; --bg-card: #ffffff;
+            --text-main: #1a1a1e; --text-dim: #64647d; --accent: #d97706;
+            --border: rgba(0, 0, 0, 0.08); --shadow: rgba(0, 0, 0, 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; transition: 0.3s ease; }
+        body { background-color: var(--bg-body); color: var(--text-main); display: flex; min-height: 100vh; overflow-x: hidden; }
+
+        /* --- Auth Overlay --- */
+        #authScreen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: var(--bg-body); z-index: 5000; display: flex; align-items: center; justify-content: center;
+        }
+        .auth-card { background: var(--bg-card); padding: 40px; border-radius: 25px; border: 1px solid var(--border); width: 100%; max-width: 400px; text-align: center; box-shadow: 0 20px 40px var(--shadow); }
+
+        /* --- Sidebar --- */
+        .sidebar {
+            width: 260px; background: var(--bg-side); border-right: 1px solid var(--border);
+            display: flex; flex-direction: column; padding: 30px 20px; position: fixed; height: 100vh; z-index: 1000;
+        }
+        .logo { font-weight: 900; font-size: 1.8rem; color: var(--accent); margin-bottom: 40px; text-align: center; }
+        .nav-menu { flex-grow: 1; list-style: none; }
+        .nav-item { 
+            padding: 12px 18px; margin-bottom: 10px; border-radius: 12px; cursor: pointer; 
+            color: var(--text-dim); display: flex; align-items: center; gap: 15px; font-weight: 600;
+        }
+        .nav-item:hover, .nav-item.active { background: var(--accent); color: #000; }
+
+        /* --- Main Content --- */
+        main { margin-left: 260px; width: calc(100% - 260px); padding: 40px 5%; display: none; }
+        .page { display: none; animation: fadeIn 0.4s ease; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .btn-theme { background: var(--bg-card); border: 1px solid var(--border); color: var(--text-main); padding: 8px 16px; border-radius: 10px; cursor: pointer; font-weight: 700; }
+
+        /* --- UI Elements --- */
+        .card-box { background: var(--bg-card); border-radius: 20px; padding: 25px; border: 1px solid var(--border); margin-bottom: 30px; }
+        .courses-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+        .course-card { background: var(--bg-card); border-radius: 15px; overflow: hidden; border: 1px solid var(--border); position: relative; }
+        .course-card:hover { transform: translateY(-5px); border-color: var(--accent); }
+        .course-img { width: 100%; height: 150px; object-fit: cover; }
+        .course-info { padding: 15px; }
+        .btn-action { background: var(--accent); color: #000; border: none; padding: 10px 20px; border-radius: 10px; font-weight: 800; cursor: pointer; width: 100%; margin-top: 10px; }
+        
+        /* --- Course Viewer --- */
+        .viewer-container { display: grid; grid-template-columns: 1fr 320px; gap: 20px; }
+        .video-player { background: #000; aspect-ratio: 16/9; border-radius: 15px; display: flex; align-items: center; justify-content: center; color: white; border: 2px solid var(--border); text-align: center; padding: 20px; }
+        .lesson-item { padding: 12px; border-bottom: 1px solid var(--border); cursor: pointer; list-style: none; font-size: 0.9rem; border-radius: 8px; margin-bottom: 5px; }
+        .lesson-item:hover { background: var(--accent); color: black; }
+
+        /* --- Modals --- */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 2000; align-items: center; justify-content: center; backdrop-filter: blur(5px); }
+        .modal-content { background: var(--bg-card); padding: 30px; border-radius: 20px; width: 90%; max-width: 400px; border: 1px solid var(--accent); }
+        input { width: 100%; padding: 12px; margin-bottom: 15px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-body); color: var(--text-main); font-size: 0.9rem; }
+
+        @media (max-width: 1000px) {
+            .viewer-container { grid-template-columns: 1fr; }
+            .sidebar { width: 80px; padding: 20px 10px; }
+            .sidebar span, .logo { display: none; }
+            main { margin-left: 80px; width: calc(100% - 80px); }
+        }
+    </style>
+</head>
+<body>
+
+<div id="authScreen">
+    <div class="auth-card">
+        <h1 style="color: var(--accent); margin-bottom: 10px;">KM ACADEMY</h1>
+        <p id="authToggleText" style="margin-bottom: 25px; color: var(--text-dim);">Login to continue</p>
+        
+        <div id="loginFields">
+            <input type="email" id="loginEmail" placeholder="Email Address">
+            <input type="password" id="loginPass" placeholder="Password">
+            <button class="btn-action" onclick="handleAuth('login')">Login</button>
+        </div>
+
+        <div id="signupFields" style="display: none;">
+            <input type="text" id="newName" placeholder="Full Name">
+            <input type="email" id="newEmail" placeholder="Email Address">
+            <input type="password" id="newPass" placeholder="Password">
+            <button class="btn-action" onclick="handleAuth('signup')">Create Account</button>
+        </div>
+
+        <p style="margin-top: 20px; font-size: 0.85rem;">
+            <span id="switchAuthText">Don't have an account?</span> 
+            <a href="javascript:void(0)" onclick="toggleAuthMode()" id="authLink" style="color: var(--accent); text-decoration: none; font-weight: bold;">Click here</a>
+        </p>
+    </div>
+</div>
+
+<aside class="sidebar" id="mainSidebar" style="display: none;">
+    <div class="logo">KM ACADEMY</div>
+    <ul class="nav-menu">
+        <li class="nav-item active" onclick="showPage('dashboard', this)">🏠 <span>Dashboard</span></li>
+        <li class="nav-item" onclick="showPage('courses', this)">📚 <span>Courses</span></li>
+        <li class="nav-item" onclick="showPage('profile', this)">👤 <span>Profile</span></li>
+    </ul>
+    <button class="btn-action" style="background:transparent; color: #ff4d4d; border:1px solid #ff4d4d;" onclick="handleLogout()">Logout</button>
+</aside>
+
+<main id="mainContent">
+    <header>
+        <h2 id="pageTitle">Dashboard</h2>
+        <button class="btn-theme" onclick="toggleTheme()" id="themeBtn">☀️ Light Mode</button>
+    </header>
+
+    <section id="dashboard" class="page active">
+        <div class="card-box" style="background: linear-gradient(135deg, var(--accent), #d97706); color: black;">
+            <h3>Welcome back, Engineer! 👋</h3>
+            <p>You are currently enrolled in 6 courses. Keep up the great work!</p>
+        </div>
+        <div class="card-box">
+            <h3>📈 Study Progress</h3>
+            <div style="background: #333; height: 10px; border-radius: 5px; margin-top: 15px;">
+                <div style="background: var(--accent); width: 65%; height: 100%; border-radius: 5px;"></div>
+            </div>
+            <p style="margin-top: 10px; font-size: 0.9rem;">You have completed 65% of this semester's curriculum.</p>
+        </div>
+    </section>
+
+    <section id="courses" class="page">
+        <div class="courses-grid" id="courseGrid"></div>
+    </section>
+
+    <section id="courseViewer" class="page">
+        <button class="btn-theme" style="margin-bottom: 20px;" onclick="showPage('courses', document.querySelector('.nav-item:nth-child(2)'))">⬅️ Back to Courses</button>
+        <div class="viewer-container">
+            <div>
+                <div class="video-player" id="mainVideo">
+                    <h3>🎥 Select a lesson to start watching</h3>
+                </div>
+                <div class="card-box" style="margin-top: 20px;">
+                    <h3 id="v_title">Course Title</h3>
+                    <p id="v_desc" style="color:var(--text-dim); margin-top:10px;">Detailed course description goes here.</p>
+                </div>
+            </div>
+            <div class="card-box">
+                <h4>Course Content</h4>
+                <div id="lessonsList" style="margin-top: 15px;"></div>
+            </div>
+        </div>
+    </section>
+
+    <section id="profile" class="page">
+        <div class="card-box">
+            <h3>Student Profile</h3>
+            <hr style="opacity: 0.1; margin: 15px 0;">
+            <p><strong>Name:</strong> <span id="userNameDisplay">Guest Student</span></p>
+            <p><strong>Status:</strong> Active</p>
+            <p><strong>Major:</strong> Computer Engineering</p>
+        </div>
+    </section>
+</main>
+
+<div id="paymentModal" class="modal">
+    <div class="modal-content">
+        <h2 style="color:var(--accent);">Unlock Course 🔒</h2>
+        <p style="margin: 10px 0; font-size: 0.85rem;">This is a premium course. Please complete payment to access.</p>
+        <label style="font-size: 0.8rem;">Card Number</label>
+        <input type="text" placeholder="0000 0000 0000 0000">
+        <div style="display: flex; gap: 10px;">
+            <input type="text" placeholder="MM/YY">
+            <input type="text" placeholder="CVV">
+        </div>
+        <button class="btn-action" onclick="processPayment()">Confirm Payment ($15.00)</button>
+        <button onclick="closeModal('paymentModal')" style="background:none; border:none; color:var(--text-dim); width:100%; margin-top:10px; cursor:pointer;">Cancel</button>
+    </div>
+</div>
+
+<script>
+    const coursesData = [
+        { id: 1, title: "Math 2 (Calculus)", img: "https://images.unsplash.com/photo-1635070041078-e363dbe005cb?w=400", desc: "Advanced integration and differentiation techniques.", isPaid: false, lessons: ["Limits Review", "Integration Rules", "Partial Fractions"] },
+        { id: 2, title: "C++ Programming", img: "https://images.unsplash.com/photo-1516116216624-53e697fedbea?w=400", desc: "Master Object-Oriented Programming.", isPaid: true, lessons: ["Classes & Objects", "Inheritance", "Polymorphism"] },
+        { id: 3, title: "Electronics", img: "https://images.unsplash.com/photo-1517077304055-6e89abbf09b0?w=400", desc: "BJT and Circuit Design basics.", isPaid: true, lessons: ["Diodes", "Transistors", "Op-Amps"] },
+        { id: 4, title: "Discrete Math", img: "https://images.unsplash.com/photo-1509228468518-180dd48a5d5f?w=400", desc: "Mathematical logic and graph theory.", isPaid: false, lessons: ["Logic Gates", "Set Theory", "Boolean Algebra"] },
+        { id: 5, title: "Statistics 2", img: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=400", desc: "Probability and data analysis.", isPaid: true, lessons: ["Probability Distribution", "Hypothesis Testing"] },
+        { id: 6, title: "IT Project", img: "https://images.unsplash.com/photo-1550751827-4bd374c3f58b?w=400", desc: "Software management and Agile.", isPaid: false, lessons: ["SDLC Models", "Scrum Framework", "Risk Management"] }
+    ];
+
+    let isLoginMode = true;
+    let activeCourse = null;
+
+    // --- Auth Logic ---
+    function toggleAuthMode() {
+        isLoginMode = !isLoginMode;
+        document.getElementById('loginFields').style.display = isLoginMode ? 'block' : 'none';
+        document.getElementById('signupFields').style.display = isLoginMode ? 'none' : 'block';
+        document.getElementById('authToggleText').innerText = isLoginMode ? 'Login to continue' : 'Create an account to start learning';
+        document.getElementById('switchAuthText').innerText = isLoginMode ? "Don't have an account?" : 'Already have an account?';
+        document.getElementById('authLink').innerText = isLoginMode ? 'Click here' : 'Login here';
+    }
+
+    function handleAuth(type) {
+        const email = type === 'login' ? document.getElementById('loginEmail').value : document.getElementById('newEmail').value;
+        const name = type === 'signup' ? document.getElementById('newName').value : 'Ahmed Mahmoud';
+        
+        if (email === "") { alert("Please enter your details"); return; }
+        
+        document.getElementById('authScreen').style.display = 'none';
+        document.getElementById('mainSidebar').style.display = 'flex';
+        document.getElementById('mainContent').style.display = 'block';
+        document.getElementById('userNameDisplay').innerText = name;
+        localStorage.setItem('km-user', name);
+    }
+
+    function handleLogout() {
+        if(confirm("Are you sure you want to logout?")) {
+            localStorage.removeItem('km-user');
+            location.reload();
+        }
+    }
+
+    // --- Content Logic ---
+    function showPage(pageId, el) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById(pageId).classList.add('active');
+        document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+        if(el) el.classList.add('active');
+        
+        const titles = { 'dashboard': 'Dashboard', 'courses': 'My Courses', 'profile': 'Profile', 'courseViewer': 'Course Content' };
+        document.getElementById('pageTitle').innerText = titles[pageId] || 'KM ACADEMY';
+    }
+
+    function renderCourses() {
+        const grid = document.getElementById('courseGrid');
+        grid.innerHTML = coursesData.map(c => `
+            <div class="course-card">
+                <img src="${c.img}" class="course-img">
+                <div class="course-info">
+                    <h4>${c.title} ${c.isPaid ? '🔒' : '✅'}</h4>
+                    <button class="btn-action" onclick="handleCourseClick(${c.id})">
+                        ${c.isPaid ? 'Buy Now' : 'Enter Course'}
+                    </button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function handleCourseClick(id) {
+        const course = coursesData.find(c => c.id === id);
+        if (course.isPaid) {
+            activeCourse = course;
+            document.getElementById('paymentModal').style.display = 'flex';
+        } else {
+            viewCourse(course);
+        }
+    }
+
+    function viewCourse(course) {
+        showPage('courseViewer');
+        document.getElementById('v_title').innerText = course.title;
+        const list = document.getElementById('lessonsList');
+        list.innerHTML = course.lessons.map((l, i) => `
+            <li class="lesson-item" onclick="playLesson('${l}')">📖 Lesson ${i+1}: ${l}</li>
+        `).join('');
+    }
+
+    function playLesson(name) {
+        document.getElementById('mainVideo').innerHTML = `<h3>🎥 Playing: ${name}</h3>`;
+    }
+
+    function processPayment() {
+        alert("Payment Successful! Course unlocked.");
+        activeCourse.isPaid = false;
+        closeModal('paymentModal');
+        renderCourses();
+        viewCourse(activeCourse);
+    }
+
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+    function toggleTheme() {
+        const html = document.documentElement;
+        const isDark = html.getAttribute('data-theme') === 'dark';
+        const newTheme = isDark ? 'light' : 'dark';
+        html.setAttribute('data-theme', newTheme);
+        localStorage.setItem('km-theme', newTheme);
+        document.getElementById('themeBtn').innerText = isDark ? "🌙 Dark Mode" : "☀️ Light Mode";
+    }
+
+    window.onload = () => {
+        const savedTheme = localStorage.getItem('km-theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        document.getElementById('themeBtn').innerText = savedTheme === 'dark' ? "☀️ Light Mode" : "🌙 Dark Mode";
+        renderCourses();
+    };
+</script>
+</body>
+</html>
